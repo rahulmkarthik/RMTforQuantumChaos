@@ -31,7 +31,8 @@ def compare_data(new: pd.DataFrame, ref: pd.DataFrame, alphas) -> pd.DataFrame:
 
     Caveats: KS tests treat the pooled points as independent (they are correlated), nine
     tests are run without multiple-testing correction, and the sorted-K difference uses
-    lexicographic complex ordering, so it is only indicative. The phase of K is not tested.
+    lexicographic complex ordering, so it is only indicative. The phase of K is not tested, and
+    the KS test on theta is linear, so it depends on the branch cut at +-pi.
     """
     if len(new) != len(ref):
         raise ValueError(f"row counts differ: {len(new)} vs {len(ref)}")
@@ -46,7 +47,7 @@ def compare_data(new: pd.DataFrame, ref: pd.DataFrame, alphas) -> pd.DataFrame:
             {
                 "alpha": alpha,
                 "rowwise_max_abs_dK": float(np.abs(kn - kr).max()),
-                "rowwise_identical": bool(np.allclose(kn, kr, atol=1e-9)),
+                "rowwise_identical": bool(np.allclose(kn, kr, atol=1e-9, rtol=0.0)),
                 "max_abs_dK_sorted": float(np.abs(np.sort_complex(kn) - np.sort_complex(kr)).max()),
                 "mean_r_new": sn["mean_r"],
                 "mean_r_ref": sr["mean_r"],
@@ -57,7 +58,10 @@ def compare_data(new: pd.DataFrame, ref: pd.DataFrame, alphas) -> pd.DataFrame:
                 "ks_p_R": float(ks_r.pvalue),
                 "ks_p_theta": float(ks_t.pvalue),
                 "ks_p_absK": float(ks_k.pvalue),
-                "stat_consistent": bool(min(ks_r.pvalue, ks_t.pvalue, ks_k.pvalue) > KS_ALPHA),
+                "stat_consistent": all(
+                    bool(np.isfinite(q) and q > KS_ALPHA)
+                    for q in (ks_r.pvalue, ks_t.pvalue, ks_k.pvalue)
+                ),
             }
         )
     return pd.DataFrame(rows)

@@ -19,10 +19,15 @@ def complex_spacing_ratios(z: np.ndarray) -> np.ndarray:
         raise ValueError("need at least 3 eigenvalues")
     if not np.all(np.isfinite(z)):
         raise ValueError("eigenvalues must be finite")
-    pts = np.column_stack((z.real, z.imag))
+    # Centre and rescale so squared distances in the KD-tree can neither overflow nor underflow.
+    scale = np.max(np.abs(z - z[0]))
+    if scale == 0:
+        return np.full(z.shape, complex(np.nan, np.nan))
+    w = (z - z[0]) / scale
+    pts = np.column_stack((w.real, w.imag))
     _, idx = cKDTree(pts).query(pts, k=3)
     lam, nn, nnn = z[idx[:, 0]], z[idx[:, 1]], z[idx[:, 2]]
     with np.errstate(invalid="ignore", divide="ignore"):
         out = (nn - lam) / (nnn - lam)
-    out[nnn == lam] = np.nan
+    out[nnn == lam] = complex(np.nan, np.nan)
     return out

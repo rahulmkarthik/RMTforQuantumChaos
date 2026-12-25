@@ -5,16 +5,18 @@
 <h2>Plain-English summary</h2>
 <p>The two notebooks are now a package <code>rmt_dqkr</code>: the DQKR Floquet matrix (<code>dqkr.py</code>), complex spacing ratios via a KD-tree (<code>ratios.py</code>), dataset build, figures, and a comparison tool against the notebook's saved CSV and PNGs. <code>uv run rmt-figures</code> regenerates everything into <code>outputs/</code> and writes <code>outputs/comparison.md</code>. Original notebooks, CSV and PNGs are in <code>archive/</code>. CI runs ruff and pytest.</p>
 <h2>Verification evidence</h2>
-<ul><li><code>uv run ruff check .</code>: all checks passed. <code>uv run pytest</code>: 18 passed (about 20 s), offline.</li>
+<ul><li><code>uv run ruff check .</code>: all checks passed. <code>uv run pytest</code>: 23 passed (about 20 s), offline.</li>
 <li>Known-result tests (Sá, Ribeiro, Prosen, PRX 10, 021019, arXiv:1910.12784): Poisson &lt;r&gt;=2/3, &lt;cos&gt;=0; GinUE &lt;r&gt;=0.7381, &lt;-cos&gt;=0.2405.</li>
 <li>Comparison with the saved output: see the README section "What matched and what did not". Summary: operator equals the notebook formula to 1e-12; statistics agree (KS p &gt; 0.4); row-by-row CSV and pixel-identical PNGs do not reproduce, because the notebook's <code>K</code> is the eigenvalues of the eigenvector matrix, which depends on LAPACK ordering and phases.</li></ul>
 <h2>Findings to decide on</h2>
 <ol><li>The notebook pools all 100 kicks before the neighbour search; adjacent kicks are 0.001 apart in k, which biases the ratios (physical spectrum at alpha=1e-2: pooled &lt;r&gt;=0.94, per-kick 0.73). Added <code>--pooling per-realization</code>; default stays pooled to reproduce the notebook. Table in README.</li><li>The saved "spectrum" is eig(eig vectors of U), probably unintended. The physical spectrum (<code>--spectrum floquet</code>) gives different statistics. Default kept as the notebook's definition.</li>
 <li>Original scatter file names were swapped (Eig_Scatter held the ratio plot). New names match contents.</li></ol>
 <h2>Decisions logged (no questions asked)</h2>
-<p>Saved CSV/PNGs moved to <code>archive/reference/</code>; scikit-learn replaced by SciPy cKDTree; Python &gt;= 3.11; GinUE test tolerances 0.01 / 0.02 for finite N=300; Opus Pass 1 not run separately, only the requested Neon cross-family review.</p>
+<p>Saved CSV/PNGs moved to <code>archive/reference/</code>; scikit-learn replaced by SciPy cKDTree; Python &gt;= 3.11; GinUE test tolerances 0.01 / 0.02 for finite N=300; no separate Opus Pass 1.</p>
 <h2>Review log</h2>
-<p id="review">Round 1: pending.</p>
+<p id="review">Neon (agy pr_gate, cross-family) round 1: 2 HIGH (cross-kick pooling bias; ...) + 8 MEDIUM, fixed (per-realization option, O(n^2)-memory operator, validation, degenerate-input handling, tests).
+Round 2: 2 HIGH (NaN p-value passed stat_consistent; KD-tree overflow at extreme scales) + MEDIUM, fixed (finite checks, rescaling, input validation, coarser CI bounds, reference/out guard). Round 3: see final PR note. Not done: circular (Kuiper) test for theta, histogram range fixes, matplotlib backend relocation (documented/low).
+No separate Opus Pass 1 was run; Neon's gate runs its own pass 1 and pass 2.</p>
 <h2>Concept reference</h2>
 <ul><li><b>Floquet operator</b>: the one-period evolution matrix of a periodically driven system; its eigenvalues are quasi-energies.</li>
 <li><b>Complex spacing ratio</b>: z=(λ_nn−λ)/(λ_nnn−λ); cancels the local eigenvalue density.</li>

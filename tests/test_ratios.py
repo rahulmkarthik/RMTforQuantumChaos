@@ -67,3 +67,10 @@ def test_affine_invariance():
     rng = np.random.default_rng(3)
     pts = rng.normal(size=60) + 1j * rng.normal(size=60)
     assert np.allclose(complex_spacing_ratios(pts), complex_spacing_ratios(2.5j * pts + 3 - 1j))
+
+
+@pytest.mark.parametrize("scale", [1e-200, 1.0, 1e200])
+def test_extreme_scales(scale):
+    z = np.array([0, 1, 2.2j, 3 + 3j, -2 + 1j]) * scale
+    ref = complex_spacing_ratios(np.array([0, 1, 2.2j, 3 + 3j, -2 + 1j]))
+    assert np.allclose(complex_spacing_ratios(z), ref)

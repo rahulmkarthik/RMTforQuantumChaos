@@ -34,6 +34,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-compare", action="store_true")
     args = p.parse_args(argv)
 
+    if args.out.resolve() == args.reference.resolve():
+        p.error("--out must differ from --reference (would overwrite the saved originals)")
     alphas = DEFAULT_ALPHAS
     df = build_dataset(alphas=alphas, kind=args.spectrum, pooling=args.pooling)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -47,8 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.no_compare:
         return 0
     if not ref_csv.exists():
-        print(f"warning: {ref_csv} not found, skipping comparison")
-        return 0
+        print(f"error: reference {ref_csv} not found (use --no-compare to skip)")
+        return 2
     ref = load_reference_csv(ref_csv)
     data = compare_data(df, ref, alphas)
     imgs_new = compare_images(df, alphas, args.reference)

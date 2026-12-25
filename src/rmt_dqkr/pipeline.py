@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from rmt_dqkr.dqkr import spectrum
+from rmt_dqkr.dqkr import SPECTRA, spectrum
 from rmt_dqkr.ratios import complex_spacing_ratios
 
 # The notebook wrote 10E-9, 10E-6, 10E-3, i.e. 1e-8, 1e-5, 1e-2.
@@ -35,6 +35,12 @@ def build_dataset(
     """
     if n < 3 or n_kicks < 1 or k == 0:
         raise ValueError("need n >= 3, n_kicks >= 1 and k != 0")
+    if kind not in SPECTRA:
+        raise ValueError(f"kind must be one of {SPECTRA}")
+    if not alphas or len({f"{x:.0E}" for x in alphas}) != len(alphas):
+        raise ValueError("alphas must be non-empty and distinct at one significant digit")
+    if not np.isfinite(k):
+        raise ValueError("k must be finite")
     if pooling not in ("pooled", "per-realization"):
         raise ValueError("pooling must be 'pooled' or 'per-realization'")
     cols: dict[str, np.ndarray] = {}

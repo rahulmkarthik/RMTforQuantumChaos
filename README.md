@@ -71,8 +71,8 @@ N = 100, k = 1000 + i/k for i < 100, alpha = 1e-8, 1e-5, 1e-2. The computation i
 * Distributions agree statistically: two-sample KS tests on `R`, `θ` and `|K|` all give p > 0.4
   (threshold 0.01); means above agree to ≲ 0.005 in ⟨r⟩. (The KS tests treat points as independent and
   are uncorrected for multiple testing, so they are indicative only.)
-* Plotting code: figures re-drawn from the *saved CSV* differ from the saved PNGs in ≤ 1.3 % of
-  pixels for histograms and ≤ 6.6 % for the dense scatters (anti-aliasing / matplotlib version).
+* Plotting code: figures re-drawn from the *saved CSV* differ from the saved PNGs in ≈ 1.3 % of
+  pixels for histograms and ≈ 6.6 % for the dense scatters (anti-aliasing / matplotlib version).
 
 **Did not match**
 1. **Row-by-row the CSV is not reproduced** (max |ΔK| ≈ 2 for every alpha, nearly every row differs).
@@ -94,12 +94,13 @@ N = 100, k = 1000 + i/k for i < 100, alpha = 1e-8, 1e-5, 1e-2. The computation i
    | spectrum, pooling | α=1e-8 | α=1e-5 | α=1e-2 |
    |---|---|---|---|
    | notebook (eigvec-matrix), pooled | 0.505 / +0.02 | 0.679 / +0.13 | 0.668 / −0.00 |
-   | notebook (eigvec-matrix), per-kick | 0.619 / −0.62 | 0.615 / −0.59 | 0.739 / −0.11 |
-   | physical (floquet), pooled | 0.510 / −0.20 | 0.539 / −0.16 | 0.941 / −0.93 |
+   | notebook (eigvec-matrix), per-kick | 0.619 / −0.62 | 0.615 / −0.59 | 0.738 / −0.11 |
+   | physical (floquet), pooled | 0.509 / −0.20 | 0.539 / −0.16 | 0.941 / −0.93 |
    | physical (floquet), per-kick | 0.463 / −0.16 | 0.463 / −0.16 | 0.732 / −0.12 |
 
    So the pooled numbers (and the original figures) should not be read as random-matrix
-   statistics. Per-kick at α=1e-2 gives ⟨r⟩ ≈ 0.73–0.74, close to Ginibre's 0.738; ⟨cos θ⟩ is
+   statistics. (Also inherited: momentum index m = 0..n−1 is not centred, so dissipation damps high m far more
+   than low m.) Per-kick at α=1e-2 gives ⟨r⟩ ≈ 0.73–0.74, close to Ginibre's 0.738; ⟨cos θ⟩ is
    weaker than Ginibre's −0.24. Interpreting this is left to the author.
 5. **Swapped file names in the original.** `scatters/Eig_Scatter_*.png` actually contain the
    ratio (CSR) plot and `CSR_Scatter_*.png` contain the eigenvalue plot. New outputs use
