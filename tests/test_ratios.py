@@ -74,3 +74,16 @@ def test_extreme_scales(scale):
     z = np.array([0, 1, 2.2j, 3 + 3j, -2 + 1j]) * scale
     ref = complex_spacing_ratios(np.array([0, 1, 2.2j, 3 + 3j, -2 + 1j]))
     assert np.allclose(complex_spacing_ratios(z), ref)
+
+
+def test_cluster_far_from_origin_and_huge_range():
+    r = complex_spacing_ratios(np.array([1e8, 0.0, 1e-10, 3e-10]))
+    assert r[1] == pytest.approx(1 / 3) and r[2] == pytest.approx(-0.5)
+    with np.errstate(all="ignore"):
+        try:
+            r = complex_spacing_ratios(np.array([0.0, 1e-200, 2.5e-200, 1e200]))
+        except ValueError:
+            return
+    assert np.all(np.isnan(r) | (np.abs(r) <= 1 + 1e-9))
+    r = complex_spacing_ratios(np.array([-1e308, 1e308, 0.0]))
+    assert np.all(np.abs(r) <= 1 + 1e-9)
