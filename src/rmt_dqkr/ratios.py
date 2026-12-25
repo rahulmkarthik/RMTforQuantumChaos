@@ -5,6 +5,9 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial import cKDTree
 
+_MIN_DIST = 1e-150  # relative to the largest |component|; below this squared distances fail
+_RANGE_MSG = "dynamic range of eigenvalues too large for a reliable neighbour search"
+
 
 def complex_spacing_ratios(z: np.ndarray) -> np.ndarray:
     """Return z_i = (lam_nn - lam) / (lam_nnn - lam) for every eigenvalue lam.
@@ -24,6 +27,8 @@ def complex_spacing_ratios(z: np.ndarray) -> np.ndarray:
     if scale == 0:
         return np.full(z.shape, complex(np.nan, np.nan))
     w = z / scale
+    if np.any((z != 0) & (w == 0)):
+        raise ValueError(_RANGE_MSG)
     pts = np.column_stack((w.real, w.imag))
     k = min(4, w.size)
     _, idx = cKDTree(pts).query(pts, k=k)
@@ -31,10 +36,16 @@ def complex_spacing_ratios(z: np.ndarray) -> np.ndarray:
     not_self = idx != np.arange(w.size)[:, None]
     order = np.argsort(~not_self, axis=1, kind="stable")[:, :2]
     nbr = np.take_along_axis(idx, order, axis=1)
+    # cKDTree orders by squared distance, which is unreliable below ~1e-154. Check the chosen
+    # neighbours with an underflow-safe hypot and refuse rather than return wrong ratios.
+    diff = pts[nbr] - pts[:, None, :]
+    d_chosen = np.hypot(diff[..., 0], diff[..., 1])
+    if np.any((d_chosen > 0) & (d_chosen < _MIN_DIST)):
+        raise ValueError(_RANGE_MSG)
     lam, nn, nnn = w, w[nbr[:, 0]], w[nbr[:, 1]]
     with np.errstate(invalid="ignore", divide="ignore"):
         out = (nn - lam) / (nnn - lam)
     out[nnn == lam] = complex(np.nan, np.nan)
     if np.nanmax(np.abs(out), initial=0.0) > 1 + 1e-9:
-        raise ValueError("dynamic range of eigenvalues too large for a reliable neighbour search")
+        raise ValueError(_RANGE_MSG)
     return out

@@ -87,3 +87,11 @@ def test_cluster_far_from_origin_and_huge_range():
     assert np.all(np.isnan(r) | (np.abs(r) <= 1 + 1e-9))
     r = complex_spacing_ratios(np.array([-1e308, 1e308, 0.0]))
     assert np.all(np.abs(r) <= 1 + 1e-9)
+
+
+@pytest.mark.parametrize("gap", [1e-155, 1e-160, 1e-163])
+def test_tiny_relative_gaps_raise_instead_of_returning_wrong_ratios(gap):
+    rng = np.random.default_rng(4)
+    pts = np.concatenate([[1.0 + 0j], 1.0 + gap * (rng.normal(size=4) + 1j * rng.normal(size=4))])
+    with pytest.raises(ValueError):
+        complex_spacing_ratios(pts)
