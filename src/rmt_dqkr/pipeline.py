@@ -20,18 +20,31 @@ def build_dataset(
     b: float = 0.0,
     alphas: tuple[float, ...] = DEFAULT_ALPHAS,
     kind: str = "eigenvector-matrix",
+    pooling: str = "pooled",
 ) -> pd.DataFrame:
     """Return a frame with columns T_j (angle), R_j (modulus), K_j (spectrum) per alpha.
 
     ``n_kicks`` realisations are stacked, with kick strength k + i/k for i = 0..n_kicks-1,
     exactly as in the original notebook. Deterministic: no random numbers are used.
+
+    pooling="pooled" (notebook behaviour): all realisations are stacked first and neighbours
+    are searched in the stacked cloud. Because k changes by only 1/k between realisations,
+    the same eigenvalue in adjacent realisations is often the nearest neighbour, which biases
+    the ratios (strongly for the physical spectrum). pooling="per-realization" finds
+    neighbours inside each realisation separately and is the statistically sound choice.
     """
+    if n < 3 or n_kicks < 1 or k == 0:
+        raise ValueError("need n >= 3, n_kicks >= 1 and k != 0")
+    if pooling not in ("pooled", "per-realization"):
+        raise ValueError("pooling must be 'pooled' or 'per-realization'")
     cols: dict[str, np.ndarray] = {}
     for j, alpha in enumerate(alphas):
-        eig = np.concatenate(
-            [spectrum(n, k + i / k, a, b, alpha, kind=kind) for i in range(n_kicks)]
-        )
-        ratio = complex_spacing_ratios(eig)
+        spectra = [spectrum(n, k + i / k, a, b, alpha, kind=kind) for i in range(n_kicks)]
+        eig = np.concatenate(spectra)
+        if pooling == "pooled":
+            ratio = complex_spacing_ratios(eig)
+        else:
+            ratio = np.concatenate([complex_spacing_ratios(sp) for sp in spectra])
         cols[f"T_{j}"] = np.angle(ratio)
         cols[f"R_{j}"] = np.abs(ratio)
         cols[f"K_{j}"] = eig

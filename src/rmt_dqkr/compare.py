@@ -27,7 +27,14 @@ def ratio_stats(df: pd.DataFrame, j: int) -> dict[str, float]:
 
 
 def compare_data(new: pd.DataFrame, ref: pd.DataFrame, alphas) -> pd.DataFrame:
-    """Row-wise and statistical comparison of two datasets, one row per alpha."""
+    """Row-wise and statistical comparison of two datasets, one row per alpha.
+
+    Caveats: KS tests treat the pooled points as independent (they are correlated), nine
+    tests are run without multiple-testing correction, and the sorted-K difference uses
+    lexicographic complex ordering, so it is only indicative. The phase of K is not tested.
+    """
+    if len(new) != len(ref):
+        raise ValueError(f"row counts differ: {len(new)} vs {len(ref)}")
     rows = []
     for j, alpha in enumerate(alphas):
         kn, kr = new[f"K_{j}"].to_numpy(complex), ref[f"K_{j}"].to_numpy(complex)

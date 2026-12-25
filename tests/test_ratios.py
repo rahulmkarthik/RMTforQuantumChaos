@@ -54,3 +54,16 @@ def test_ginue_matches_sa_ribeiro_prosen():
     z = np.concatenate(ratios)
     assert np.abs(z).mean() == pytest.approx(0.7381, abs=0.01)
     assert -np.cos(np.angle(z)).mean() == pytest.approx(0.2405, abs=0.02)
+
+
+def test_degenerate_and_nonfinite_inputs():
+    z = complex_spacing_ratios(np.array([0, 0, 0, 1], dtype=complex))
+    assert np.isnan(z[:3]).all()
+    with pytest.raises(ValueError):
+        complex_spacing_ratios(np.array([0, 1, np.nan]))
+
+
+def test_affine_invariance():
+    rng = np.random.default_rng(3)
+    pts = rng.normal(size=60) + 1j * rng.normal(size=60)
+    assert np.allclose(complex_spacing_ratios(pts), complex_spacing_ratios(2.5j * pts + 3 - 1j))

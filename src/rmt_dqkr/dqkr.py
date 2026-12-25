@@ -3,8 +3,9 @@
 The Floquet operator is U = A * B (element-wise), as in the original notebook
 (``archive/Define_DQKR_and_CSR.ipynb``):
 
-    B[i, j] = sum_m exp( -i*pi/N * (m+b)^2 * (1 - i*alpha) + 2*pi*i/N * (i-j)*(m+b) )
-    A[i, j] = exp( -i * N*k/(2*pi) * cos(2*pi/N * (i+a)) ) / N
+    B[j, i] = sum_m exp( -i*pi/N * (m+b)^2 * (1 - i*alpha) + 2*pi*i/N * (i-j)*(m+b) )
+    (j = row, i = column)
+    A[j, i] = exp( -i * N*k/(2*pi) * cos(2*pi/N * (i+a)) ) / N
 
 ``alpha`` is the dissipation strength (alpha = 0 is the unitary kicked rotor),
 ``k`` is the kick strength, and ``a``, ``b`` are quasi-momentum offsets.
@@ -19,13 +20,18 @@ SPECTRA = ("eigenvector-matrix", "floquet")
 
 def floquet_operator(n: int, k: float, a: float, b: float, alpha: float) -> np.ndarray:
     """Return the n x n DQKR Floquet matrix."""
+    if n < 1:
+        raise ValueError("n must be >= 1")
+    if alpha < 0:
+        raise ValueError("alpha (dissipation) must be >= 0")
     idx = np.arange(n)
     # As in the notebook, i is the column index and j the row index.
     j, i = np.meshgrid(idx, idx, indexing="ij")
-    m = np.arange(n)
-    c = np.square(m + b) * (-1j * np.pi / n) * (1 - 1j * alpha)
-    t = np.outer(i - j, m + b).reshape((n, n, n)) * (2j * np.pi / n)
-    bmat = np.sum(np.exp(c + t), axis=2)
+    m = np.arange(n) + b
+    # sum_m exp(c_m + 2*pi*i/n*(i-j)*m) as an O(n^2) matrix product (no n^3 tensor).
+    c = np.exp(np.square(m) * (-1j * np.pi / n) * (1 - 1j * alpha))
+    phase = np.exp(2j * np.pi / n * np.outer(idx, m))  # phase[x, m] = exp(2*pi*i*x*m/n)
+    bmat = (phase.conj() * c) @ phase.T  # B[j, i] = sum_m conj(ph[j,m]) c[m] ph[i,m]
     amat = np.exp(-1j * n * k / (2 * np.pi) * np.cos((2 * np.pi / n) * (i + a))) / n
     return amat * bmat
 

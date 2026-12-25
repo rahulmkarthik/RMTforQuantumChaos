@@ -45,7 +45,46 @@ def test_statistically_consistent_with_saved_notebook_output():
     assert (res["mean_r_new"] - res["mean_r_ref"]).abs().max() < 0.02
 
 
-def test_cli_writes_figures(tmp_path):
-    assert main(["--out", str(tmp_path), "--no-compare"]) == 0
+def test_cli_writes_figures_and_comparison(tmp_path):
+    assert main(["--out", str(tmp_path), "--reference", str(REF)]) == 0
     assert (tmp_path / "DQKR_output.csv").exists()
     assert len(list(tmp_path.rglob("*.png"))) == 14
+    report = (tmp_path / "comparison.md").read_text(encoding="utf-8")
+    assert "Eig_Scatter_1E-02.png" in report
+    assert "missing" not in report
+
+
+def _notebook_floquet(n, k, a, b, alpha):
+    """Verbatim copy of the original notebook's time_evo up to the eigendecomposition."""
+    i = np.reshape(np.tile(np.arange(0, n), n), (n, n))
+    j = np.reshape(np.repeat(np.arange(0, n), n), (n, n))
+    m = np.arange(0, n)
+    c = np.square(m + b) * (-1j * np.pi / n) * (1 - 1j * alpha)
+    t = np.outer(i - j, m + b).reshape((n, n, n)) * (1j * 2 * np.pi / n)
+    bmat = np.sum(np.exp(c + t), axis=2)
+    amat = np.exp(-1j * n * k / (2 * np.pi) * np.cos((2 * np.pi / n) * (i + a))) / n
+    return amat * bmat
+
+
+@pytest.mark.parametrize("a,b,alpha", [(0, 0, 1e-2), (0.3, 0.7, 0.05), (0, 0.25, 0.0)])
+def test_operator_matches_notebook_formula(a, b, alpha):
+    got = floquet_operator(24, 37.5, a, b, alpha)
+    assert np.allclose(got, _notebook_floquet(24, 37.5, a, b, alpha), atol=1e-12)
+
+
+def test_validation():
+    with pytest.raises(ValueError):
+        floquet_operator(8, 1.0, 0, 0, -0.1)
+    with pytest.raises(ValueError):
+        build_dataset(n=8, n_kicks=0)
+    with pytest.raises(ValueError):
+        build_dataset(n=8, n_kicks=2, pooling="x")
+
+
+def test_per_realization_removes_cross_kick_bias():
+    # Physical spectrum, strong dissipation: pooling across kicks gives a spurious <r> -> 1.
+    pooled = build_dataset(n=60, n_kicks=30, k=300.0, alphas=(1e-2,), kind="floquet")
+    per = build_dataset(
+        n=60, n_kicks=30, k=300.0, alphas=(1e-2,), kind="floquet", pooling="per-realization"
+    )
+    assert pooled["R_0"].mean() > per["R_0"].mean() + 0.05
