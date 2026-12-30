@@ -36,9 +36,10 @@ print(complex_spacing_ratios(np.array([0, 1, 2j, 10 + 10j]))[0])   # -0.5j
 
 ## Result
 
-With enough friction the rotor's levels behave like those of a random non-Hermitian matrix. With
-almost none, they behave like those of a random unitary matrix. Both are checked against random
-matrices of the same size (501), treated the same way; ± is one standard error over 30 matrices.
+With almost no friction the rotor's levels behave like those of a random unitary matrix. In a narrow
+range of friction (tested: 5e-3 and 1e-2 at N = 501) they behave like those of a random non-Hermitian
+matrix. Stronger friction breaks the agreement. Everything is compared with random matrices of the
+same size, treated the same way; ± is one standard error over 30 matrices.
 
 | friction α | compared with | ⟨r⟩ rotor / random | ⟨cos θ⟩ rotor / random |
 |---|---|---|---|
@@ -46,9 +47,25 @@ matrices of the same size (501), treated the same way; ± is one standard error 
 | 1e-5 | unitary (CUE) | 0.616 ± 0.002 / 0.619 ± 0.002 | −0.600 ± 0.007 / −0.621 ± 0.007 |
 | 1e-2 | Ginibre (GinUE) | 0.737 ± 0.002 / 0.739 ± 0.002 | −0.237 ± 0.007 / −0.246 ± 0.006 |
 
-The first two rows are not independent: friction that weak changes almost nothing. Their angle gap is about
-2 standard errors. The agreement is not universal: in a trial at α = 3e-2 the angle was
-clearly weaker than Ginibre (about −0.13), and at N = 201 it needed stronger friction than at 501.
+The first two rows are not independent: friction that weak changes almost nothing. `rmt-figures`
+writes this table to `outputs/random_matrix_check.md`.
+
+### Check on fresh data
+
+The settings were chosen after trial runs, so they were frozen and tested once on 60 kick strengths
+that had not been used, with the pass rule written first ([plan and result](docs/fresh_data_check.md)):
+
+| friction α | ⟨r⟩ rotor / random | ⟨cos θ⟩ rotor / random | angle gap, standard errors |
+|---|---|---|---|
+| 1e-8 | 0.618 / 0.616 | −0.620 / −0.618 | 0.3 |
+| 5e-3 | 0.739 / 0.735 | −0.238 / −0.245 | 1.1 |
+| 1e-2 | 0.737 / 0.735 | −0.231 / −0.245 | 2.5 |
+| 2e-2 | 0.739 / 0.735 | −0.184 / −0.245 | **10** |
+| 3e-2 | 0.739 / 0.735 | −0.126 / −0.245 | **19** |
+
+It passed (1e-8 and 1e-2 within 3 standard errors). From 2e-2 the angle clearly disagrees while ⟨r⟩
+does not, so ⟨r⟩ alone would hide the failure. The cause has not been tested. In trial runs at
+N = 201 the match needed stronger friction than at 501.
 
 ## What was wrong in the original, and the fix
 
@@ -64,7 +81,7 @@ clearly weaker than Ginibre (about −0.13), and at N = 201 it needed stronger f
 The operator and the symmetry offsets follow Jaiswal, Prakash and Pandey,
 [arXiv:1904.12484](https://arxiv.org/abs/1904.12484), eq. (20), who also keep only a ring of the
 spectrum. The friction values are the notebook's own and were not adjusted. The 10% trim, offsets,
-step and N were set after trial runs on this system, so treat this as a check, not a blind test.
+step and N were set after trial runs on this system; the fresh-data check above is the unbiased test.
 
 ## Run it
 

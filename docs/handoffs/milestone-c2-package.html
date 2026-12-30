@@ -33,4 +33,10 @@ No separate Opus Pass 1 was run; Neon's gate runs its own pass 1 and pass 2.</p>
 <li><b>KS test</b>: two-sample test of whether two samples come from the same distribution.</li></ul>
 <h2>Manual test command</h2>
 <pre>cd ~/dev/physics/RMTforQuantumChaos-c2 &amp;&amp; uv run rmt-figures</pre>
+<h2>Update 2026-12-30: interim review and fresh-data check</h2>
+<ul>
+<li>Interim same-family review (Opus): PASS, 0 HIGH, 5 MEDIUM. Fixed: the headline no longer says more friction is always better; tighter test; trim is recorded with the data; the CLI refuses even, oversized or single-kick runs. Still owed: the cross-family review.</li>
+<li>The settings were frozen and tested once on 60 unused kick strengths, with the pass rule committed first. It passed. Agreement holds at friction 5e-3 and 1e-2 and fails from 2e-2 (angle off by 10 standard errors). See <code>docs/fresh_data_check.md</code>.</li>
+<li>38 tests pass, ruff clean.</li>
+</ul>
 </body></html>

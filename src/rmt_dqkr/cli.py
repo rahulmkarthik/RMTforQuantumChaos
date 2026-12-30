@@ -13,7 +13,6 @@ from rmt_dqkr.figures import draw_hists, draw_scatters
 from rmt_dqkr.pipeline import DEFAULT_ALPHAS, NOTEBOOK, build_dataset, load_reference_csv
 from rmt_dqkr.reference import check_against_random_matrices
 
-
 MAX_N = 3000  # about 1 GB of working memory; it grows with the square of n
 
 
