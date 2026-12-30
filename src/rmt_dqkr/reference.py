@@ -37,15 +37,19 @@ def _summary(per_matrix: list[np.ndarray]) -> dict[str, float]:
 
 
 def check_against_random_matrices(
-    df: pd.DataFrame, alphas, n: int, n_kicks: int, trim: float = 0.1, seed: int = SEED
+    df: pd.DataFrame, alphas, n: int, n_kicks: int, seed: int = SEED
 ) -> pd.DataFrame:
     """One row per alpha: rotor ratios beside the matching ensemble.
 
     The ensemble is chosen from the shape of the spectrum, before any ratio is looked at: CUE if
     it is still a circle, GinUE if friction has spread it over a ring. ``n_kicks`` must be >= 2.
+    The trim is read from ``df.attrs``, so both sides are always treated the same way.
     """
     if n_kicks < 2 or len(df) != n * n_kicks:
         raise ValueError("need n_kicks >= 2 and n * n_kicks rows")
+    if "trim" not in df.attrs:
+        raise ValueError("df has no recorded trim; build it with build_dataset")
+    trim = df.attrs["trim"]
     rng = np.random.default_rng(seed)
     refs: dict[str, dict[str, float]] = {}
     for name in ("CUE", "GinUE"):

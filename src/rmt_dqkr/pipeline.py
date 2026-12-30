@@ -95,7 +95,9 @@ def build_dataset(
         cols[f"T_{j}"] = np.angle(ratio)
         cols[f"R_{j}"] = np.abs(ratio)
         cols[f"K_{j}"] = eig
-    return pd.DataFrame(cols)
+    df = pd.DataFrame(cols)
+    df.attrs["trim"] = trim  # so the random matrices are always trimmed the same way
+    return df
 
 
 def load_reference_csv(path) -> pd.DataFrame:

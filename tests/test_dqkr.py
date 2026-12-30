@@ -144,8 +144,27 @@ def test_default_method_agrees_with_random_matrices():
     df = build_dataset(n=n, n_kicks=kicks, alphas=(1e-8, 1e-2))
     res = check_against_random_matrices(df, (1e-8, 1e-2), n, kicks)
     assert list(res["ensemble"]) == ["CUE", "GinUE"]
-    assert (res["rotor_mean_r"] - res["rmt_mean_r"]).abs().max() < 0.02
-    assert (res["rotor_mean_cos"] - res["rmt_mean_cos"]).abs().max() < 0.06
+    for stat in ("r", "cos"):  # within 4 combined standard errors; deterministic, so no flakes
+        gap = (res[f"rotor_mean_{stat}"] - res[f"rmt_mean_{stat}"]).abs()
+        assert (gap < 4 * np.hypot(res[f"rotor_se_{stat}"], res[f"rmt_se_{stat}"])).all(), stat
+
+
+def test_trim_is_taken_from_the_dataset():
+    df = build_dataset(n=41, n_kicks=3, alphas=(1e-2,), trim=0.2)
+    assert df.attrs["trim"] == 0.2
+    df.attrs.clear()
+    with pytest.raises(ValueError, match="trim"):
+        check_against_random_matrices(df, (1e-2,), 41, 3)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [["--n", "40"], ["--n", "3001"], ["--kicks", "1"], ["--preset", "notebook", "--n", "41"]],
+)
+def test_cli_refuses_bad_sizes(tmp_path, bad):
+    with pytest.raises(SystemExit) as e:
+        main(["--out", str(tmp_path), *bad])
+    assert e.value.code == 2
 
 
 def test_notebook_method_does_not_agree_with_random_matrices():

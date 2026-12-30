@@ -14,6 +14,9 @@ from rmt_dqkr.pipeline import DEFAULT_ALPHAS, NOTEBOOK, build_dataset, load_refe
 from rmt_dqkr.reference import check_against_random_matrices
 
 
+MAX_N = 3000  # about 1 GB of working memory; it grows with the square of n
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=Path("outputs"))
@@ -29,10 +32,9 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("archive/reference"),
         help="folder with the notebook's DQKR_output.csv, hists/, scatters/ (notebook preset)",
     )
-    p.add_argument("--n", type=int, default=501, help="matrix size, physical preset; use odd")
-    p.add_argument(
-        "--kicks", type=int, default=30, help="number of kick strengths, physical preset"
-    )
+    p.add_argument("--n", type=int, help="odd matrix size, physical preset (default 501)")
+    p.add_argument("--kicks", type=int, help="kick strengths, physical preset (default 30)")
+    p.add_argument("--force", action="store_true", help=f"allow --n above {MAX_N}")
     p.add_argument("--no-compare", action="store_true", help="skip the comparison step")
     args = p.parse_args(argv)
 
@@ -40,7 +42,17 @@ def main(argv: list[str] | None = None) -> int:
         p.error("--out must differ from --reference (would overwrite the saved originals)")
     alphas = DEFAULT_ALPHAS
     physical = args.preset == "physical"
-    settings = {"n": args.n, "n_kicks": args.kicks} if physical else NOTEBOOK
+    if not physical and (args.n is not None or args.kicks is not None):
+        p.error("--n and --kicks do not apply to the notebook preset")
+    n = 501 if args.n is None else args.n
+    kicks = 30 if args.kicks is None else args.kicks
+    if n < 3 or n % 2 == 0:
+        p.error("--n must be odd and at least 3 (the momentum range is centred on zero)")
+    if n > MAX_N and not args.force:
+        p.error(f"--n above {MAX_N} needs --force")
+    if kicks < (1 if args.no_compare else 2):
+        p.error("--kicks must be at least 2 for the comparison")
+    settings = {"n": n, "n_kicks": kicks} if physical else NOTEBOOK
     df = build_dataset(alphas=alphas, **settings)
     args.out.mkdir(parents=True, exist_ok=True)
     df.to_csv(args.out / "DQKR_output.csv")
@@ -52,7 +64,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if physical:
-        table = check_against_random_matrices(df, alphas, args.n, args.kicks)
+        table = check_against_random_matrices(df, alphas, n, kicks)
         path = args.out / "random_matrix_check.md"
         path.write_text(
             "# Rotor against random matrices of the same size\n\n"
