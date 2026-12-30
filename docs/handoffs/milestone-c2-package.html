@@ -2,6 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><title>Handoff: milestone-c2-package</title>
 <style>body{font:15px/1.5 system-ui;max-width:860px;margin:2em auto;padding:0 1em}code,pre{background:#f3f3f3;padding:2px 4px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:3px 8px}</style></head><body>
 <h1>Milestone C2: RMTforQuantumChaos as a tested uv package</h1>
+<h2>Update 2026-12-30: corrected physics is now the default (owner's decision)</h2>
+<p>This replaces the "default stays on the notebook" decisions below. <code>uv run rmt-figures</code> now uses the eigenvalues of U, neighbours within each kick, kick steps of 1, symmetry-breaking offsets, centred momentum and a 10% edge trim. <code>--preset notebook</code> repeats the original.</p>
+<ul><li>Result at alpha = 1e-2, N = 501: rotor 0.737 / -0.237, Ginibre matrices of the same size 0.739 / -0.246.</li>
+<li>Four further problems found beyond the two known ones: near-identical kicks, surviving symmetries, one-sided damping, edge effects. Table in the README.</li>
+<li>Operator checked against arXiv:1904.12484 eq. (20). 33 tests pass, ruff clean.</li>
+<li>Limits: trim, offsets, step and N were chosen after trial runs; alpha = 3e-2 does not match on the angle.</li>
+<li>Open: Neon review of this change (Gemini quota was out).</li></ul>
+<h3>Original handoff</h3>
 <h2>Plain-English summary</h2>
 <p>The two notebooks are now a package <code>rmt_dqkr</code>: the DQKR Floquet matrix (<code>dqkr.py</code>), complex spacing ratios via a KD-tree (<code>ratios.py</code>), dataset build, figures, and a comparison tool against the notebook's saved CSV and PNGs. <code>uv run rmt-figures</code> regenerates everything into <code>outputs/</code> and writes <code>outputs/comparison.md</code>. Original notebooks, CSV and PNGs are in <code>archive/</code>. CI runs ruff and pytest.</p>
 <h2>Verification evidence</h2>

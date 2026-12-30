@@ -34,19 +34,51 @@ import numpy as np
 print(complex_spacing_ratios(np.array([0, 1, 2j, 10 + 10j]))[0])   # -0.5j
 ```
 
+## Result
+
+With enough friction the rotor's levels behave like those of a random non-Hermitian matrix. With
+almost none, they behave like those of a random unitary matrix. Both are checked against random
+matrices of the same size (501), treated the same way; ± is one standard error over 30 matrices.
+
+| friction α | compared with | ⟨r⟩ rotor / random | ⟨cos θ⟩ rotor / random |
+|---|---|---|---|
+| 1e-8 | unitary (CUE) | 0.616 ± 0.002 / 0.619 ± 0.002 | −0.600 ± 0.007 / −0.621 ± 0.007 |
+| 1e-5 | unitary (CUE) | 0.616 ± 0.002 / 0.619 ± 0.002 | −0.600 ± 0.007 / −0.621 ± 0.007 |
+| 1e-2 | Ginibre (GinUE) | 0.737 ± 0.002 / 0.739 ± 0.002 | −0.237 ± 0.007 / −0.246 ± 0.006 |
+
+The first two rows are not independent: friction that weak changes almost nothing. Their angle gap is about
+2 standard errors. The agreement is not universal: in a trial at α = 3e-2 the angle was
+clearly weaker than Ginibre (about −0.13), and at N = 201 it needed stronger friction than at 501.
+
+## What was wrong in the original, and the fix
+
+| Original notebook | Problem | Now |
+|---|---|---|
+| Eigenvalues of the *eigenvector matrix* | Not a physical quantity; depends on the linear-algebra library | Eigenvalues of `U` itself |
+| All 100 kicks pooled before finding neighbours | The nearest neighbour is often the same level in the next kick | Neighbours found within each kick |
+| Kick strength changes by 0.001 | Levels move about 2% of a spacing, so the 100 samples are near copies | Steps of 1 |
+| Offsets a = b = 0 | Parity and time-reversal symmetry survive, so unrelated level families overlap | a = 0.23, b = 0.31 |
+| Momentum 0..N−1 | Friction damps only one end of the range | Centred on zero, odd N |
+| Every level counted | Levels at the edge have neighbours on one side only | Smallest and largest 10% of \|λ\| dropped once friction opens a ring |
+
+The operator and the symmetry offsets follow Jaiswal, Prakash and Pandey,
+[arXiv:1904.12484](https://arxiv.org/abs/1904.12484), eq. (20), who also keep only a ring of the
+spectrum. The friction values are the notebook's own and were not adjusted. The 10% trim, offsets,
+step and N were set after trial runs on this system, so treat this as a check, not a blind test.
+
 ## Run it
 
 ```
 uv sync && uv run rmt-figures
 ```
 
-This writes `outputs/DQKR_output.csv`, 6 histograms + 2 overlays (`outputs/hists/`), 6 polar
-scatters (`outputs/scatters/`), and `outputs/comparison.md`, the full comparison with the saved
-notebook results (`archive/reference/`). It takes about 25 s. Options: `--spectrum floquet`,
-`--out DIR`, `--no-compare`. Tests: `uv run ruff check . && uv run pytest`.
+This writes `outputs/DQKR_output.csv`, 8 histograms (`outputs/hists/`), 6 polar scatters
+(`outputs/scatters/`) and `outputs/random_matrix_check.md`. It takes about 50 s. Trimmed levels have an
+empty ratio in the CSV. Options: `--n`, `--kicks`, `--out DIR`, `--no-compare`, and `--preset notebook` for the
+original method. Tests: `uv run ruff check . && uv run pytest`.
 
-Layout: `src/rmt_dqkr/` (`dqkr.py` operator, `ratios.py`, `pipeline.py`, `figures.py`,
-`compare.py`, `cli.py`), `tests/`, `archive/` (original notebooks and their saved CSV/PNGs).
+Layout: `src/rmt_dqkr/` (`dqkr.py` operator, `ratios.py`, `pipeline.py`, `reference.py` random
+matrices, `figures.py`, `compare.py`, `cli.py`), `tests/`, `archive/` (original notebooks and output).
 
 ## Test against a known random-matrix result
 
@@ -55,7 +87,10 @@ Layout: `src/rmt_dqkr/` (`dqkr.py` operator, `ratios.py`, `pipeline.py`, `figure
 uncorrelated points give `⟨r⟩ = 2/3`, `⟨cos θ⟩ = 0`; complex Ginibre matrices give
 `⟨r⟩ = 0.7381`, `⟨−cos θ⟩ = 0.2405` (tolerances 0.01 / 0.02, finite size N=300). Both pass.
 
-## What matched and what did not (new run vs. saved notebook output)
+## Reproducing the original notebook (`--preset notebook`)
+
+This section describes the **original, flawed method**, kept so the old output can be checked.
+Do not read its numbers or the figures in `archive/` as random-matrix statistics.
 
 N = 100, k = 1000 + i/k for i < 100, alpha = 1e-8, 1e-5, 1e-2. The computation is deterministic
 (no random numbers).
@@ -84,12 +119,11 @@ N = 100, k = 1000 + i/k for i < 100, alpha = 1e-8, 1e-5, 1e-2. The computation i
    differ from saved ones in 1–9 % of pixels (bar-height noise); scatter plots in 1–23 %
    (different point positions). Same look, same statistics, different realisation.
 3. **The notebook's definition of the spectrum is probably not what was intended.** The physical
-   spectrum is the eigenvalues of `U` itself (`--spectrum floquet`). Default stays on the
-   notebook's definition so the original figures can be reproduced.
+   spectrum is the eigenvalues of `U` itself, which is now the default.
 4. **The notebook pools all 100 kicks before searching for neighbours** (found in review). Kick
    strengths differ by only 1/k = 0.001, so the same eigenvalue in the adjacent kick is often
-   the nearest neighbour; this contaminates the ratios. `--pooling per-realization` finds
-   neighbours inside each kick (default stays `pooled` for reproduction). Effect on ⟨r⟩ / ⟨cos θ⟩:
+   the nearest neighbour; this contaminates the ratios. The default now finds
+   neighbours inside each kick. Effect on ⟨r⟩ / ⟨cos θ⟩:
 
    | spectrum, pooling | α=1e-8 | α=1e-5 | α=1e-2 |
    |---|---|---|---|
@@ -100,8 +134,8 @@ N = 100, k = 1000 + i/k for i < 100, alpha = 1e-8, 1e-5, 1e-2. The computation i
 
    So the pooled numbers (and the original figures) should not be read as random-matrix
    statistics. (Also inherited: momentum index m = 0..n−1 is not centred, so dissipation damps high m far more
-   than low m.) Per-kick at α=1e-2 gives ⟨r⟩ ≈ 0.73–0.74, close to Ginibre's 0.738; ⟨cos θ⟩ is
-   weaker than Ginibre's −0.24. Interpreting this is left to the author.
+   than low m.) Per-kick at α=1e-2 gives ⟨r⟩ ≈ 0.73–0.74, close to Ginibre's 0.738, but ⟨cos θ⟩ stays
+   weaker than −0.24 until the other three problems in the table above are fixed too.
 5. **Swapped file names in the original.** `scatters/Eig_Scatter_*.png` actually contain the
    ratio (CSR) plot and `CSR_Scatter_*.png` contain the eigenvalue plot. New outputs use
    correct names; `comparison.md` pairs them through the swap.

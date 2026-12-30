@@ -26,7 +26,7 @@ def draw_hists(df: pd.DataFrame, alphas, out: Path) -> list[Path]:
             (f"R_{j}", "RMPD_DQKR", "orange", "Q(R)", "R"),
         ):
             fig = plt.figure(figsize=(10, 10), layout="tight")
-            plt.hist(df[col], density=True, color=color, label=label, bins=150)
+            plt.hist(df[col].dropna(), density=True, color=color, label=label, bins=150)
             plt.title(f"{name[:4]} of the DQKR - alpha={alpha}")
             plt.xlabel(xl)
             plt.ylabel("freq")
@@ -41,7 +41,8 @@ def draw_hists(df: pd.DataFrame, alphas, out: Path) -> list[Path]:
     ):
         fig = plt.figure(figsize=(10, 10), layout="tight")
         for j, alpha in enumerate(alphas):
-            plt.hist(df[f"{prefix}_{j}"], density=density, label=f"alpha={alpha}", bins=200)
+            data = df[f"{prefix}_{j}"].dropna()
+            plt.hist(data, density=density, label=f"alpha={alpha}", bins=200)
         plt.title(f"{name[:4]} of the DQKR")
         plt.xlabel(xl)
         plt.ylabel("freq")
