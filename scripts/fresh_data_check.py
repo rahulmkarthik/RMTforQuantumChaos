@@ -1,4 +1,4 @@
-"""Run the check described in docs/fresh_data_check.md. Usage: uv run python scripts/fresh_data_check.py"""
+"""Run the check in docs/fresh_data_check.md: uv run python scripts/fresh_data_check.py"""
 
 import numpy as np
 
