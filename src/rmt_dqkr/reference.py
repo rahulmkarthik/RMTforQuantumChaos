@@ -49,6 +49,8 @@ def check_against_random_matrices(
         raise ValueError("need n_kicks >= 2 and n * n_kicks rows")
     if "trim" not in df.attrs:
         raise ValueError("df has no recorded trim; build it with build_dataset")
+    if tuple(float(x) for x in alphas) != df.attrs.get("alphas"):
+        raise ValueError(f"alphas must match the dataset's own order: {df.attrs.get('alphas')}")
     trim = df.attrs["trim"]
     rng = np.random.default_rng(seed)
     refs: dict[str, dict[str, float]] = {}

@@ -20,6 +20,9 @@ def draw_hists(df: pd.DataFrame, alphas, out: Path) -> list[Path]:
     """Per-alpha AMPD (angle) and RMPD (radius) histograms plus overlays over all alphas."""
     out.mkdir(parents=True, exist_ok=True)
     written = []
+    # Trimming keeps a different number of points per alpha, so raw counts would not compare.
+    # Without trimming, the angle overlay keeps the notebook's raw counts.
+    angle_density = df.attrs.get("trim", 0) > 0
     for j, alpha in enumerate(alphas):
         for col, name, color, label, xl in (
             (f"T_{j}", "AMPD_DQRK", "blue", "Q(θ)", "θ"),
@@ -36,7 +39,7 @@ def draw_hists(df: pd.DataFrame, alphas, out: Path) -> list[Path]:
             plt.close(fig)
             written.append(path)
     for prefix, name, density, xl in (
-        ("T", "AMPD_DQRK", False, "θ"),
+        ("T", "AMPD_DQRK", angle_density, "θ"),
         ("R", "RMPD_DQKR", True, "R"),
     ):
         fig = plt.figure(figsize=(10, 10), layout="tight")
@@ -45,7 +48,7 @@ def draw_hists(df: pd.DataFrame, alphas, out: Path) -> list[Path]:
             plt.hist(data, density=density, label=f"alpha={alpha}", bins=200)
         plt.title(f"{name[:4]} of the DQKR")
         plt.xlabel(xl)
-        plt.ylabel("freq")
+        plt.ylabel("probability density" if density and angle_density else "freq")
         plt.legend()
         path = out / f"{name}.png"
         fig.savefig(path, dpi=200)

@@ -184,4 +184,13 @@ def test_bulk_mask():
 def test_cli_physical_preset(tmp_path):
     assert main(["--out", str(tmp_path), "--n", "41", "--kicks", "3"]) == 0
     assert len(list(tmp_path.rglob("*.png"))) == 14
-    assert "GinUE" in (tmp_path / "random_matrix_check.md").read_text(encoding="utf-8")
+    report = (tmp_path / "random_matrix_check.md").read_text(encoding="utf-8")
+    assert "GinUE" in report
+    assert all(tag in report for tag in ("1e-08", "1e-05", "1e-02"))  # not rounded to 0.0000
+
+
+def test_check_rejects_alphas_in_another_order():
+    df = build_dataset(alphas=(1e-2, 1e-8), n=21, n_kicks=2)
+    assert len(check_against_random_matrices(df, (1e-2, 1e-8), 21, 2)) == 2
+    with pytest.raises(ValueError, match="order"):
+        check_against_random_matrices(df, (1e-8, 1e-2), 21, 2)

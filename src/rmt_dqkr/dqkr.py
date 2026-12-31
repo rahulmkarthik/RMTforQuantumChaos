@@ -39,15 +39,13 @@ def floquet_operator(
     if alpha < 0:
         raise ValueError("alpha (dissipation) must be >= 0")
     idx = np.arange(n)
-    # As in the notebook, i is the column index and j the row index.
-    j, i = np.meshgrid(idx, idx, indexing="ij")
     m = np.arange(n) - ((n - 1) // 2 if centred else 0) + b
     # sum_m exp(c_m + 2*pi*i/n*(i-j)*m) as a matrix product (O(n^2) memory, no n^3 tensor).
     c = np.exp(np.square(m) * (-1j * np.pi / n) * (1 - 1j * alpha))
     phase = np.exp(2j * np.pi / n * np.outer(idx, m))  # phase[x, m] = exp(2*pi*i*x*m/n)
     bmat = (phase.conj() * c) @ phase.T  # B[j, i] = sum_m conj(ph[j,m]) c[m] ph[i,m]
-    amat = np.exp(-1j * n * k / (2 * np.pi) * np.cos((2 * np.pi / n) * (i + a))) / n
-    return amat * bmat
+    kick = np.exp(-1j * n * k / (2 * np.pi) * np.cos((2 * np.pi / n) * (idx + a))) / n
+    return bmat * kick  # the kick depends on the column index i only
 
 
 def spectrum(

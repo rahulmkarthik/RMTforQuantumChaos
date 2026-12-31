@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         path = args.out / "random_matrix_check.md"
         path.write_text(
             "# Rotor against random matrices of the same size\n\n"
-            + table.to_markdown(index=False, floatfmt=".4f")
+            + table.to_markdown(index=False, floatfmt=".4f", disable_numparse=[0])
             + "\n",
             encoding="utf-8",
         )

@@ -97,6 +97,7 @@ def build_dataset(
         cols[f"K_{j}"] = eig
     df = pd.DataFrame(cols)
     df.attrs["trim"] = trim  # so the random matrices are always trimmed the same way
+    df.attrs["alphas"] = tuple(float(x) for x in alphas)  # the order of the T_j, R_j, K_j columns
     return df
 
 

@@ -13,7 +13,7 @@ t = check_against_random_matrices(df, ALPHAS, N, KICKS, seed=SEED)
 for s in ("r", "cos"):
     se = np.hypot(t[f"rotor_se_{s}"], t[f"rmt_se_{s}"])
     t[f"gap_{s}_in_se"] = (t[f"rotor_mean_{s}"] - t[f"rmt_mean_{s}"]) / se
-print(t.to_markdown(index=False, floatfmt=".4f"))
+print(t.to_markdown(index=False, floatfmt=".4f", disable_numparse=[0]))
 main = t.iloc[:2][["gap_r_in_se", "gap_cos_in_se"]].abs()
 print("PASS" if (main < 3).all().all() else "FAIL")
 for j, alpha in enumerate(ALPHAS):
